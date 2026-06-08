@@ -28,7 +28,7 @@ namespace GameOptimizer
         // Data & Target Apps
         private List<string> myGames = new List<string>();
         private string[] backgroundApps = { "chrome", "steam", "discord", "msedge", "battle.net", "epicgameslauncher" };
-        private string saveFile = "games.txt";
+        private string saveFile = Path.Combine(Application.StartupPath, "games.txt");
         private const string AppName = "GameOptimizerHD";
 
         public MainForm()
