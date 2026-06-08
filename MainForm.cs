@@ -57,7 +57,6 @@ namespace GameOptimizer
         private void SetupUI()
         {
             this.Text = "GameOptimizer";
-            // Form sedikit dipertinggi untuk tempat CheckBox
             this.Size = new Size(350, 450); 
             this.StartPosition = FormStartPosition.CenterScreen;
             this.FormBorderStyle = FormBorderStyle.FixedSingle;
@@ -74,7 +73,6 @@ namespace GameOptimizer
             btnRemove = new Button() { Left = 20, Top = 260, Text = "Remove Selected", Width = 290, Height = 30 };
             btnRemove.Click += BtnRemove_Click;
 
-            // Fitur Startup Toggle
             chkStartup = new CheckBox() { Left = 20, Top = 300, Width = 290, Text = "Run in background on Windows startup" };
             chkStartup.CheckedChanged += ChkStartup_CheckedChanged;
 
@@ -110,7 +108,7 @@ namespace GameOptimizer
                     if (key != null)
                     {
                         var val = key.GetValue(AppName);
-                        // Matikan trigger event sementara agar tidak looping saat set nilai awal
+                        // turn off trigger for now (so it won't loop i guess)
                         chkStartup.CheckedChanged -= ChkStartup_CheckedChanged;
                         chkStartup.Checked = (val != null);
                         chkStartup.CheckedChanged += ChkStartup_CheckedChanged;
