@@ -25,11 +25,39 @@ namespace GameOptimizer
         private NotifyIcon trayIcon;
         private ContextMenuStrip trayMenu;
 
+        // Memory State
+        private bool wasGameRunning = false;
+
         // Data & Target Apps
         private List<string> myGames = new List<string>();
-        private string[] backgroundApps = { "chrome", "steam", "discord", "msedge", "battle.net", "epicgameslauncher" };
         private string saveFile = Path.Combine(Application.StartupPath, "games.txt");
         private const string AppName = "GameOptimizerHD";
+        // list app
+        private string[] backgroundApps = { 
+            // browser
+            "chrome", "msedge", "firefox", "opera", "brave", "vivaldi", "waterfox", "palemoon", "iexplore", "librewolf", "chromium", "zen",
+            
+            // game launchers & stores
+            "steam", "epicgameslauncher", "battle.net", "eadesktop", "origin", "upc", "galaxyclient", "riotclientux", "xboxapp", "gog galaxy",
+            
+            // communication & collaboration
+            "discord", "teams", "skype", "telegram", "whatsapp", "slack", "viber", "zoom", "webex", "ts3client",
+            
+            // media players
+            "spotify", "itunes", "tidal", "obs32", "obs64", "xsplit", "vlc", "wmplayer", "musicbee",
+            
+            // peripheral software
+            "lcore", "ghub", "rzsynapse", "icue", "cam_v4", "armourycrate", "lightkeeper", "icue", "logitechg hub",
+            
+            // cloud storage & sync
+            "onedrive", "googledrivesync", "dropbox", "boxsync", "mega", "nextcloud",
+            
+            // productivity & development
+            "devenv", "code", "githubdesktop", "notion", "obsidian", "evernote", "winword", "excel", "powerpnt", "docker",
+            
+            // misc & utilities
+            "overwolf", "cortex"
+        };
 
         public MainForm()
         {
@@ -94,11 +122,9 @@ namespace GameOptimizer
             this.Controls.Add(lblCopyright);
 
             this.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-
             this.FormClosing += MainForm_FormClosing;
         }
 
-        // for startup registry management
         private void CheckStartupStatus()
         {
             try
@@ -108,14 +134,13 @@ namespace GameOptimizer
                     if (key != null)
                     {
                         var val = key.GetValue(AppName);
-                        // turn off trigger for now (so it won't loop i guess)
                         chkStartup.CheckedChanged -= ChkStartup_CheckedChanged;
                         chkStartup.Checked = (val != null);
                         chkStartup.CheckedChanged += ChkStartup_CheckedChanged;
                     }
                 }
             }
-            catch { /* Abaikan jika error baca registry */ }
+            catch { }
         }
 
         private void ChkStartup_CheckedChanged(object sender, EventArgs e)
@@ -139,7 +164,6 @@ namespace GameOptimizer
                 MessageBox.Show("Gagal mengatur startup. Jalankan sebagai Administrator.\nError: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
-        // ------------------------------
 
         private void SetupTray()
         {
@@ -148,7 +172,7 @@ namespace GameOptimizer
             trayMenu.Items.Add("Exit", null, (s, e) => ExitApp());
 
             trayIcon = new NotifyIcon();
-            trayIcon.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            trayIcon.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); 
             trayIcon.Text = "GameOptimizer by kitokato77";
             trayIcon.Visible = true;
             trayIcon.ContextMenuStrip = trayMenu;
@@ -306,27 +330,35 @@ namespace GameOptimizer
 
         private void MonitorTimer_Tick(object sender, EventArgs e)
         {
-            bool isGameRunning = false;
+            bool isGameRunningNow = false;
 
             foreach (string game in myGames)
             {
                 if (Process.GetProcessesByName(game).Length > 0)
                 {
-                    isGameRunning = true;
+                    isGameRunningNow = true;
                     break;
                 }
             }
 
-            if (isGameRunning)
+            if (isGameRunningNow)
             {
                 lblStatus.Text = "Status: Game ON! Mengoptimasi background...";
                 lblStatus.ForeColor = Color.Green;
+                
                 OptimizeBackgroundApps();
+                wasGameRunning = true; 
             }
             else
             {
                 lblStatus.Text = "Status: Menunggu game...";
                 lblStatus.ForeColor = Color.Blue;
+
+                if (wasGameRunning)
+                {
+                    RestoreBackgroundApps(); 
+                    wasGameRunning = false;  
+                }
             }
         }
 
@@ -342,6 +374,25 @@ namespace GameOptimizer
                         if (process.PriorityClass != ProcessPriorityClass.Idle)
                         {
                             process.PriorityClass = ProcessPriorityClass.Idle;
+                        }
+                    }
+                    catch { }
+                }
+            }
+        }
+
+        private void RestoreBackgroundApps()
+        {
+            foreach (string appName in backgroundApps)
+            {
+                Process[] processes = Process.GetProcessesByName(appName);
+                foreach (Process process in processes)
+                {
+                    try
+                    {
+                        if (process.PriorityClass == ProcessPriorityClass.Idle)
+                        {
+                            process.PriorityClass = ProcessPriorityClass.Normal;
                         }
                     }
                     catch { }
